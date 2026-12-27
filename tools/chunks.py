@@ -13,11 +13,11 @@ def split(data, output):
     readings = data["readings"]
     verses = data["verses"]
     chapters = data["chapters"]
-    catalog = {key: data[key] for key in ("books", "chapters", "lexemes", "senses", "relations")}
+    catalog = {key: data[key] for key in ("books", "bhsaBooks", "chapters", "lexemes", "codes")}
     catalog["readings"] = [row[:7] for row in readings]
-    catalog["evidence"] = [[i, v[0], v[3]] for i, v in enumerate(verses) if v[3]]
     catalog["parts"] = {}
     write(output / "atlas.js", "window.ATLAS", catalog)
+    write_links(data, output)
     for number in range(1, 55):
         rows = [r for r in readings if r[1] == number]
         start, end = rows[0][5], rows[-1][6]
@@ -32,6 +32,30 @@ def split(data, output):
         key = f"c{offset // 6:03}"
         write(output / f"{key}.js", f"window.ATLAS.parts.{key}",
               {"start": start, "verses": verses[start:end + 1]})
+
+
+def write_links(data, output):
+    """Unify all pairs by full Hebrew lex code for passage comparison."""
+    proposals = data.get("proposals", [])
+    labels = {ex["lex"]: [ex["lemma"], ex["gloss"]] for row in proposals for ex in row["examples"]}
+    pairs = {}
+    for row in proposals:
+        a, b = row["left"], row["right"]
+        pairs[tuple(sorted((a, b))) + (row["type"],)] = [
+            a, b, row["type"], row["strength"], row["cosine"], row["basis"]]
+    for x, y, kind, strength, cosine, basis in data["relations"]:
+        a, b = data["senses"][x], data["senses"][y]
+        labels.setdefault(a[2], a[:2])
+        labels.setdefault(b[2], b[:2])
+        pairs[tuple(sorted((a[2], b[2]))) + (kind,)] = [a[2], b[2], kind, strength, cosine, basis]
+    relevant = set(labels)
+    by_verse = []
+    hebrew = set(data["hebrewIds"])
+    for verse in data["verses"]:
+        codes = {data["codes"][i] for _, _, i in verse[5] if i in hebrew}
+        by_verse.append(sorted(codes & relevant))
+    write(output / "links.js", "window.ATLAS.parts.links",
+          {"pairs": list(pairs.values()), "byVerse": by_verse, "labels": labels, "hebrewIds": sorted(hebrew)})
 
 
 if __name__ == "__main__":

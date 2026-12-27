@@ -1,6 +1,6 @@
 "use strict";
 
-const {books, chapters, readings, lexemes, senses, relations, evidence, parts} = window.ATLAS;
+const {books, bhsaBooks, chapters, readings, lexemes, codes, parts} = window.ATLAS;
 const verses = [];
 const requests = new Map();
 let revision = 0;
@@ -15,7 +15,8 @@ function loadPart(key) {
       script.remove();
       if (!parts[key]) return reject(new Error(key));
       const {start, verses: block} = parts[key];
-      block.forEach((v, i) => { verses[start + i] = v; });
+      if (block) block.forEach((v, i) => { verses[start + i] = v; });
+      if (key === "links") parts.links.hebrewIds = new Set(parts.links.hebrewIds);
       resolve(parts[key]);
     };
     script.onerror = () => {
@@ -41,7 +42,8 @@ const format = weight => (weight / 1e6).toFixed(6);
 const clean = string => string.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, "");
 const parasha = el("parasha");
 let aliyah = 1;
-let reading, ranked, selected, highlight, linked;
+let reading, ranked, selected, linked;
+const highlights = new Set();
 let showLinks = false;
 
 for (const row of readings) {
@@ -58,10 +60,30 @@ for (let i = 1; i <= 7; i++) {
   el("aliyot").append(button);
 }
 
+function readingBook() {
+  return chapters.find(c => c[3] <= reading[5] && c[4] >= reading[5])[1];
+}
+
+function verseLink(book, ref, full = false) {
+  const [chapter, verse] = ref.split(":");
+  const params = new URLSearchParams({
+    book: bhsaBooks[book], chapter, verse, version: "2021", mr: "m", qw: "q",
+    tp: "txt_p", tr: "hb", wget: "v", qget: "v", nget: "vt"
+  });
+  const link = document.createElement("a");
+  link.href = "https://shebanq.ancient-data.org/hebrew/text?" + params;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = full ? books[book] + " " + ref : ref;
+  link.title = "Open " + books[book] + " " + ref + " in SHEBANQ (new tab)";
+  link.setAttribute("aria-label", link.title);
+  return link;
+}
+
 function reference() {
   const first = verses[reading[5]][0];
   const last = verses[reading[6]][0];
-  const book = books[chapters.find(c => c[3] <= reading[5] && c[4] >= reading[5])[1]];
+  const book = books[readingBook()];
   const end = first.split(":")[0] === last.split(":")[0] ? last.split(":")[1] : last;
   return book + " " + first + "–" + end;
 }
@@ -78,7 +100,7 @@ async function loadReading() {
   el("empty").textContent = "Loading reading…";
   let part;
   try {
-    part = await loadPart(key);
+    [part] = await Promise.all([loadPart(key), loadPart("links")]);
   } catch (error) {
     if (current === revision) loadError(error);
     return;
@@ -101,7 +123,7 @@ function score(index) {
   return reading[offset][index];
 }
 
-function refresh() {
+function refresh(keepChapter = false) {
   if (!reading) return;
   ++revision;
   const query = el("search").value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -111,14 +133,32 @@ function refresh() {
       (scope === "all" || division(chapters[index][1]) === Number(scope)) &&
       chapterName(index).toLowerCase().includes(query))
     .sort((a, b) => b.weight - a.weight || a.index - b.index);
-  const annotations = (start, end, exclude) => evidence.filter(([i]) =>
-    i >= start && i <= end && (!exclude || i < reading[5] || i > reading[6]));
-  const left = annotations(reading[5], reading[6], false);
+  const {byVerse, pairs} = parts.links;
+  const kind = el("link-kind").value;
+  const source = new Set(byVerse.slice(reading[5], reading[6] + 1).flat());
+  const targets = new Map();
+  for (const [x, y, ...details] of pairs) {
+    if (kind !== "all" && details[0] !== kind) continue;
+    if (source.has(x)) targets.set(y, [...(targets.get(y) || []), [x, y, ...details]]);
+    if (source.has(y)) targets.set(x, [...(targets.get(x) || []), [y, x, ...details]]);
+  }
   linked = new Map();
   for (const {index} of ranked) {
     const [, , , start, end] = chapters[index];
-    const right = annotations(start, end, el("mode").value === "adjusted");
-    const matches = findLinks(left, right);
+    const matches = [];
+    const seen = new Set();
+    for (let i = start; i <= end; i++) {
+      if (el("mode").value === "adjusted" && i >= reading[5] && i <= reading[6]) continue;
+      for (const code of byVerse[i]) {
+        for (const match of targets.get(code) || []) {
+          const key = match.slice(0, 2).sort().join("|") + "|" + match[2];
+          if (!seen.has(key)) {
+            seen.add(key);
+            matches.push(match);
+          }
+        }
+      }
+    }
     if (matches.length) linked.set(index, matches);
   }
   el("linked-count").textContent = linked.size;
@@ -155,12 +195,13 @@ function refresh() {
   document.querySelector(".tabs").hidden = !ranked.length;
   if (!ranked.length) {
     el("empty").textContent = el("linked").checked
-      ? "No annotated links for this selection. Clear With links to see all scored chapters, or try Bereshit, aliyah 1."
+      ? "No matching links for this selection. Clear With links to see all scored chapters, or try Bereshit, aliyah 1."
       : "No scored chapters match this search. Try another book or clear the search.";
     el("notice").hidden = el("links").hidden = el("passages").hidden = true;
     return;
   }
-  choose(0);
+  const position = keepChapter === true && selected ? ranked.findIndex(r => chapters[r.index][0] === selected.id) : -1;
+  choose(Math.max(0, position));
 }
 
 function passage(start, end, exclude) {
@@ -195,31 +236,65 @@ function renderTerms(left, right) {
   if (!common.length) el("terms").textContent = "None in this pair";
   for (const key of common) {
     const button = document.createElement("button");
-    button.textContent = lexemes[key];
-    button.dir = "rtl";
-    button.lang = "he";
-    button.title = "Aliyah: " + a.get(key) + " · Chapter: " + b.get(key);
-    button.setAttribute("aria-pressed", "false");
+    const hebrew = document.createElement("bdi");
+    hebrew.textContent = lexemes[key];
+    hebrew.dir = "rtl";
+    hebrew.lang = "he";
+    button.append(hebrew);
+    if (el("codes").checked) {
+      const code = document.createElement("code");
+      code.textContent = codes[key];
+      button.append(code);
+    }
+    button.title = codes[key] + " · Aliyah: " + a.get(key) + " · Chapter: " + b.get(key);
+    button.setAttribute("aria-label", lexemes[key] + " " + button.title);
+    button.dataset.lexeme = key;
+    button.setAttribute("aria-pressed", highlights.has(key));
     button.onclick = () => {
-      highlight = highlight === key ? null : key;
-      for (const chip of el("terms").children) chip.setAttribute("aria-pressed", chip === button && highlight !== null);
-      renderPassages();
+      if (highlights.has(key)) highlights.delete(key);
+      else highlights.add(key);
+      button.setAttribute("aria-pressed", highlights.has(key));
+      updateToggle();
+      renderPassages(false);
     };
     el("terms").append(button);
   }
   el("terms").scrollTop = 0;
+  updateToggle();
 }
+
+function updateToggle() {
+  const toggle = el("toggle-terms");
+  const count = el("terms").querySelectorAll("button").length;
+  toggle.hidden = !count;
+  const all = count > 0 && highlights.size === count;
+  toggle.setAttribute("aria-pressed", all ? "true" : highlights.size ? "mixed" : "false");
+  toggle.title = all ? "Clear all highlights" : "Highlight all shared lemmas";
+  toggle.setAttribute("aria-label", toggle.title);
+}
+
+el("toggle-terms").onclick = () => {
+  const all = el("toggle-terms").getAttribute("aria-pressed") === "true";
+  highlights.clear();
+  for (const chip of el("terms").querySelectorAll("button")) {
+    if (!all) highlights.add(Number(chip.dataset.lexeme));
+    chip.setAttribute("aria-pressed", !all);
+  }
+  updateToggle();
+  renderPassages(false);
+};
 
 function verseWords(text, tokens, glosses, display) {
   const fragment = document.createDocumentFragment();
   const hits = new Set();
   for (let i = 0; i < tokens.length; i += 3) {
-    if (tokens[i] === highlight) hits.add(tokens[i + 1]);
+    if (highlights.has(tokens[i])) hits.add(tokens[i + 1]);
   }
   const showGlosses = el("glosses").checked;
+  const showCodes = el("codes").checked;
   let offset = 0;
-  let word, meaning;
-  for (const [part, gloss] of glosses) {
+  let word, meaning, code;
+  for (const [part, gloss, lex] of glosses) {
     const start = text.indexOf(part, offset);
     const separator = text.slice(offset, start);
     if (separator || !word) {
@@ -233,6 +308,11 @@ function verseWords(text, tokens, glosses, display) {
       wrapper.className = "word";
       word = document.createElement("span");
       wrapper.append(word);
+      if (showCodes) {
+        code = document.createElement("code");
+        code.dir = "ltr";
+        wrapper.append(code);
+      }
       if (showGlosses) {
         meaning = document.createElement("span");
         meaning.className = "gloss";
@@ -249,6 +329,10 @@ function verseWords(text, tokens, glosses, display) {
     } else {
       word.append(display(part));
     }
+    if (showCodes) {
+      if (code.textContent) code.append(" · ");
+      code.append(codes[lex]);
+    }
     if (showGlosses) {
       if (meaning.textContent) meaning.append(" · ");
       meaning.append(gloss);
@@ -259,15 +343,16 @@ function verseWords(text, tokens, glosses, display) {
   return fragment;
 }
 
-function renderText(id, section) {
+function renderText(id, section, book, reset) {
   const panel = el(id);
+  const scroll = panel.scrollTop;
   const fragment = document.createDocumentFragment();
   const display = text => el("marks").checked ? text : clean(text);
   for (const [ref, text, tokens, , translation, glosses] of section) {
     const row = document.createElement("div");
     row.className = "verse";
     const number = document.createElement("small");
-    number.textContent = ref;
+    number.append(verseLink(book, ref));
     const p = document.createElement("p");
     p.lang = "he";
     p.dir = "rtl";
@@ -282,25 +367,22 @@ function renderText(id, section) {
     fragment.append(row);
   }
   panel.replaceChildren(fragment);
-  panel.scrollTop = 0;
-  const match = panel.querySelector("mark");
-  if (match) panel.scrollTop = Math.max(0, match.getBoundingClientRect().top - panel.getBoundingClientRect().top - 55);
+  panel.scrollTop = reset ? 0 : scroll;
 }
 
-function renderPassages() {
-  renderText("left-text", selected.left);
-  renderText("right-text", selected.right);
+function renderPassages(reset = false) {
+  if (!selected) return;
+  renderText("left-text", selected.left, readingBook(), reset === true);
+  renderText("right-text", selected.right, selected.book, reset === true);
 }
 
-function findLinks(left, right) {
-  const occurrences = section => new Set(section.flatMap(v => v[2]));
-  const a = occurrences(left), b = occurrences(right);
-  const matches = [];
-  for (const [x, y, kind, strength, cosine, basis] of relations) {
-    if (a.has(x) && b.has(y)) matches.push([x, y, kind, strength, cosine, basis]);
-    else if (a.has(y) && b.has(x)) matches.push([y, x, kind, strength, cosine, basis]);
+function appendReferences(target, section, code, book) {
+  const locations = section.filter(v => v[5].some(([, , id]) =>
+    parts.links.hebrewIds.has(id) && codes[id] === code));
+  for (const [i, verse] of locations.entries()) {
+    if (i) target.append(", ");
+    target.append(verseLink(book, verse[0], true));
   }
-  return matches;
 }
 
 function renderLinks(index) {
@@ -308,33 +390,30 @@ function renderLinks(index) {
   el("link-count").textContent = matches.length;
   const box = el("links");
   box.replaceChildren();
-  const note = document.createElement("p");
-  note.textContent = matches.length
-    ? "Draft sense links between the aliyah and chapter. Strength is an editorial rating from 1 to 3."
-    : "No annotated synonym or antonym pairs connect these passages. " +
-      (linked.size ? "Select With links to see matching chapters." : "Try Bereshit, aliyah 1, with Genesis 2.");
-  box.append(note);
+  if (!matches.length) {
+    box.textContent = "No matching links for this chapter and relation type.";
+    return;
+  }
+  matches.sort((a, b) => b[3] - a[3] || b[4] - a[4]);
   for (const [x, y, kind, strength, cosine, basis] of matches) {
     const row = document.createElement("article");
     row.className = "link";
     const label = document.createElement("strong");
-    label.textContent = senses[x][0] + " ↔ " + senses[y][0];
+    const a = [...parts.links.labels[x], x];
+    const b = [...parts.links.labels[y], y];
+    label.textContent = a[0] + " (" + a[2] + ") ↔ " + b[0] + " (" + b[2] + ")";
     const tag = document.createElement("span");
-    tag.textContent = kind + " · " + strength + "/3";
+    tag.textContent = (kind === "synonym" ? "Synonym" : "Antonym") + " · " + strength + "/3";
+    tag.className = kind;
     const meaning = document.createElement("p");
-    meaning.textContent = senses[x][1] + " → " + senses[y][1] + " · Lexeme cosine " + format(cosine);
+    meaning.textContent = a[1] + " → " + b[1] + " · Lexeme cosine " + format(cosine);
     const reason = document.createElement("p");
     reason.textContent = basis;
     const locations = document.createElement("p");
-    const refs = (section, sense) => section.filter(v => v[3].includes(sense)).map(v => v[0]).join(", ");
-    locations.textContent = "Aliyah " + refs(selected.left, x) + " ↔ " +
-      books[chapters[index][1]] + " " + refs(selected.right, y);
-    const review = document.createElement("button");
-    review.className = "review-pair";
-    review.textContent = "Review this link";
-    review.onclick = () => openReview(relations.findIndex(([a, b]) =>
-      (a === x && b === y) || (a === y && b === x)));
-    row.append(label, tag, meaning, locations, reason, review);
+    appendReferences(locations, selected.left, x, readingBook());
+    locations.append(" ↔ ");
+    appendReferences(locations, selected.right, y, chapters[index][1]);
+    row.append(label, tag, meaning, locations, reason);
     box.append(row);
   }
 }
@@ -378,11 +457,11 @@ async function choose(position) {
     if (current !== revision) return;
   }
   el("empty").hidden = true;
-  selected = {id, left: passage(reading[5], reading[6], false), right: passage(start, end, exclude)};
-  highlight = null;
+  selected = {id, book, left: passage(reading[5], reading[6], false), right: passage(start, end, exclude)};
+  highlights.clear();
   setTab(showLinks);
   renderTerms(selected.left, selected.right);
-  renderPassages();
+  renderPassages(true);
   renderLinks(index);
 }
 
@@ -408,113 +487,16 @@ function download() {
   saveCsv(rows, reading[3] + "-" + aliyah + "-" + el("mode").value + "-" + weighting + ".csv");
 }
 
-const reviewKey = "aliyot-atlas-reviews-v1";
-let reviews = {};
-try {
-  reviews = JSON.parse(localStorage.getItem(reviewKey) || "{}");
-  el("storage-status").textContent = "Saved in this browser. Export a CSV to keep a separate copy.";
-} catch {
-  el("storage-status").textContent = "Browser storage unavailable. Export before closing the page.";
-}
-const pairKey = ([a, b]) => a + "|" + b;
-const pair = el("pair");
-relations.forEach(([a, b, type], i) => {
-  pair.add(new Option((i + 1) + ". " + senses[a][0] + " ↔ " + senses[b][0] + " · " + type, i));
-});
-
-function reviewProgress() {
-  const count = relations.filter(row => reviews[pairKey(row)]?.decision).length;
-  el("review-progress").textContent = count + " of " + relations.length + " reviewed";
-}
-
-function saveReview() {
-  reviews[pairKey(relations[pair.value])] = {decision: el("decision").value, notes: el("notes").value};
-  try {
-    localStorage.setItem(reviewKey, JSON.stringify(reviews));
-  } catch {
-    el("storage-status").textContent = "Browser storage unavailable. Export before closing the page.";
-  }
-  reviewProgress();
-}
-
-function examples(key) {
-  return evidence.filter(([, , keys]) => keys.includes(key)).map(([i, ref]) => {
-    const chapter = chapters.findIndex(c => i >= c[3] && i <= c[4]);
-    return {i, chapter, ref: books[chapters[chapter][1]] + " " + ref};
-  });
-}
-
-function showPair() {
-  const row = relations[pair.value];
-  const [a, b, type, strength, cosine, basis] = row;
-  const saved = reviews[pairKey(row)] || {};
-  el("decision").value = saved.decision || "";
-  el("notes").value = saved.notes || "";
-  el("previous").disabled = pair.selectedIndex === 0;
-  el("next").disabled = pair.selectedIndex === relations.length - 1;
-  el("pair-details").textContent = type + " · Strength " + strength + "/3 · Cosine " +
-    format(cosine) + " — " + basis;
-  el("witnesses").replaceChildren();
-  for (const key of [a, b]) {
-    const section = document.createElement("section");
-    const title = document.createElement("strong");
-    title.textContent = senses[key][0] + " · " + senses[key][1];
-    section.append(title);
-    for (const {i, chapter, ref} of examples(key)) {
-      const details = document.createElement("details");
-      const summary = document.createElement("summary");
-      summary.textContent = ref;
-      details.append(summary);
-      details.ontoggle = async () => {
-        if (!details.open || details.children.length > 1) return;
-        const text = document.createElement("div");
-        text.textContent = "Loading verse…";
-        details.append(text);
-        try {
-          if (!verses[i]) await loadPart("c" + String(Math.floor(chapter / 6)).padStart(3, "0"));
-          const hebrew = document.createElement("p");
-          hebrew.dir = "rtl";
-          hebrew.lang = "he";
-          hebrew.textContent = verses[i][1];
-          text.replaceChildren(hebrew, verses[i][4]);
-        } catch {
-          text.textContent = "Verse unavailable. Check the extracted data folder.";
-        }
-      };
-      section.append(details);
-    }
-    el("witnesses").append(section);
-  }
-  reviewProgress();
-}
-
-function openReview(index) {
-  pair.selectedIndex = index;
-  showPair();
-  el("review").showModal();
-}
-
-el("review-open").onclick = () => openReview(pair.selectedIndex);
-pair.onchange = showPair;
-el("decision").onchange = el("notes").oninput = saveReview;
-el("previous").onclick = () => { pair.selectedIndex--; showPair(); };
-el("next").onclick = () => { pair.selectedIndex++; showPair(); };
-el("review-export").onclick = () => {
-  const rows = [["left", "right", "relation", "strength", "cosine", "basis", "left_verses", "right_verses", "decision", "notes"]];
-  for (const row of relations) {
-    const [a, b, kind, weight, cosine, basis] = row;
-    const saved = reviews[pairKey(row)] || {};
-    const refs = key => examples(key).map(item => item.ref).join(" | ");
-    rows.push([a, b, kind, weight, format(cosine), basis, refs(a), refs(b), saved.decision || "", saved.notes || ""]);
-  }
-  saveCsv(rows, "aliyot-atlas-link-review.csv");
-};
-
 parasha.onchange = () => { aliyah = 1; loadReading(); };
 el("mode").onchange = el("division").onchange = el("tfidf").onchange = refresh;
 el("search").oninput = refresh;
 el("linked").onchange = refresh;
+el("link-kind").onchange = () => refresh(true);
 el("marks").onchange = el("berean").onchange = el("glosses").onchange = renderPassages;
+el("codes").onchange = () => {
+  renderTerms(selected.left, selected.right);
+  renderPassages();
+};
 el("more-terms").onclick = () => {
   const expanded = el("terms").classList.toggle("expanded");
   el("more-terms").setAttribute("aria-expanded", expanded);

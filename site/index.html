@@ -17,10 +17,7 @@
         </svg>
         <h1>Aliyot Atlas</h1>
       </div>
-      <div class="mast-actions">
-        <button id="review-open" class="quiet">Review links</button>
-        <button id="about" class="quiet">About the scores <span aria-hidden="true">ⓘ</span></button>
-      </div>
+      <button id="about" class="quiet">About the scores <span aria-hidden="true">ⓘ</span></button>
     </div>
     <div class="wrap controls">
       <div class="select-group">
@@ -67,6 +64,14 @@
         <label class="sr" for="search">Find chapter</label>
         <input id="search" type="search" placeholder="Find a chapter" autocomplete="off">
       </div>
+      <div class="link-filter">
+        <label for="link-kind">Lexical links</label>
+        <select id="link-kind">
+          <option value="all">Synonyms and antonyms</option>
+          <option value="synonym">Synonyms only</option>
+          <option value="antonym">Antonyms only</option>
+        </select>
+      </div>
       <div class="rank-caption">
         <span id="count" aria-live="polite"></span>
         <label class="linked-only"><input type="checkbox" id="linked"> With links <span id="linked-count"></span></label>
@@ -87,11 +92,18 @@
           <label><input type="checkbox" id="marks" checked> Vowel points</label>
           <label><input type="checkbox" id="berean"> Berean text</label>
           <label><input type="checkbox" id="glosses"> Glosses</label>
+          <label><input type="checkbox" id="codes"> BHSA lex</label>
         </div>
       </div>
       <div id="passages">
         <div class="terms">
           <div class="term-label">Shared lemmas <span id="term-count"></span></div>
+          <button id="toggle-terms" aria-label="Highlight all shared lemmas" title="Highlight all shared lemmas" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="15" height="15" rx="3"/>
+              <path d="M5.5 10 8.5 13 14.5 7"/>
+            </svg>
+          </button>
           <div id="terms" aria-label="Select a lemma to highlight in both passages"></div>
           <button id="more-terms" aria-expanded="false" aria-controls="terms">Show all</button>
         </div>
@@ -108,36 +120,14 @@
     <span>BHSA 2021 · BHSaddons · Berean Standard Bible</span>
     <a href="https://www.tj-engineering.nl" class="credit"><img src="assets/tje-black.png" alt="" width="34" height="34">TJ Engineering</a>
   </footer>
-  <dialog id="review" aria-labelledby="review-title">
-    <form method="dialog"><button aria-label="Close review">×</button></form>
-    <h2 id="review-title">Review lexical links</h2>
-    <p id="review-progress"></p>
-    <label for="pair">Sense pair</label>
-    <select id="pair"></select>
-    <div id="pair-details"></div>
-    <div id="witnesses"></div>
-    <div class="review-fields">
-      <label>Decision
-        <select id="decision">
-          <option value="">Unreviewed</option><option>Accept</option><option>Revise</option><option>Reject</option>
-        </select>
-      </label>
-      <label>Notes<textarea id="notes" rows="2" placeholder="Sense, relation type, weight or verse corrections"></textarea></label>
-    </div>
-    <div class="review-actions">
-      <button id="previous">Previous</button><button id="next">Next</button>
-      <button id="review-export">Export review CSV</button>
-    </div>
-    <small id="storage-status"></small>
-  </dialog>
   <dialog id="method">
     <form method="dialog"><button aria-label="Close">×</button></form>
     <h2>About the scores</h2>
     <p>Each weight is the cosine between the aliyah and chapter vectors. The 100-dimensional Word2Vec model learned from Hebrew lexemes in the Tanakh. Passage vectors use nouns, names, verbs and adjectives.</p>
     <p><b>TF-IDF weighting</b> gives more influence to lemmas found in fewer chapters and reduces the effect of repetition. With it off, every eligible occurrence has equal weight. Both modes exclude prepositions, articles and conjunctions from passage vectors.</p>
     <p><b>Exclude shared verses</b> removes the selected aliyah’s verses from each chapter before scoring. A chapter disappears if nothing remains. <b>Include shared verses</b> compares the full chapter, including any overlap.</p>
-    <p><b>Berean text</b> shows the Berean Standard Bible aligned to BHSA verse numbers. <b>Glosses</b> shows short BHSA lexeme meanings for individual word parts. These can differ from the contextual translation.</p>
-    <p>Scores range from −1 to 1. They describe similar patterns of word use. Shared lemmas can help explain a match, but the model can also connect different words. The lexical links are a small draft set of annotated senses.</p>
+    <p><b>BHSA lex</b> shows the complete ASCII code for each word part. The suffix distinguishes lexemes that share a spelling. All scores and shared-lemma matches use the complete code for Hebrew words. <b>Glosses</b> shows short meanings. <b>Berean text</b> shows the English translation aligned to BHSA verses.</p>
+    <p>Scores range from −1 to 1. They describe similar patterns of word use. The lexical filter uses all synonym and antonym pairs in the current snapshot, including proposals. It matches complete Hebrew lexeme codes. Select a verse reference to open it on SHEBANQ.</p>
     <p>Six chapters have no Hebrew content vector under the language filter. These are Daniel 3–7 and Ezra 5. The Hebrew text follows BHSA 2021 ketiv and verse numbering.</p>
     <p>Data from the Eep Talstra Centre for Bible and Computer, Vrije Universiteit Amsterdam, and Tony Jurg’s BHSaddons. Distributed under CC BY-NC 4.0. See README.md for details.</p>
   </dialog>

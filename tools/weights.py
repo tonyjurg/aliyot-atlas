@@ -4,21 +4,37 @@ from collections import Counter
 import numpy as np
 
 
-def weighted_edges(api, chapters, readings, verses, lex_ids, output):
-    F, E, L = api.F, api.E, api.L
+def directions(api, lex_ids):
+    F, L = api.F, api.L
+    # The full Hebrew lex code is the identity. Dense indices only pack vectors.
+    by_code = {}
+    for node, _ in F.w2vLex.items():
+        code = F.lex.v(node)
+        if not code or not code.isascii() or code in by_code:
+            raise ValueError(f"Invalid or duplicate Hebrew lex code {code!r}")
+        by_code[code] = node
     counts = np.zeros(len(lex_ids))
     for slot in F.otype.s("word"):
         if F.language.v(slot) == "Hebrew":
-            counts[lex_ids[L.u(slot, otype="lex")[0]]] += 1
+            code = F.lex.v(slot)
+            node = by_code.get(code)
+            if node is None or L.u(slot, otype="lex") != (node,):
+                raise ValueError(f"Lexeme identity mismatch at slot {slot}: {code!r}")
+            counts[lex_ids[node]] += 1
     vectors = np.zeros((len(lex_ids), 100))
     for node, value in F.w2vLex.items():
         vectors[lex_ids[node]] = np.fromstring(value, sep=" ")
     active = counts > 0
     vectors[active] -= np.average(vectors, weights=counts, axis=0)
     vectors[active] /= np.linalg.norm(vectors[active], axis=1, keepdims=True)
+    return {code: vectors[lex_ids[node]] for code, node in by_code.items()}
+
+
+def weighted_edges(api, chapters, readings, verses, codes, vectors, output):
+    E = api.E
 
     def frequencies(start, end):
-        return Counter(key for verse in verses[start:end + 1] for key in verse[2][::3])
+        return Counter(codes[key] for verse in verses[start:end + 1] for key in verse[2][::3])
 
     documents = [frequencies(c[3], c[4]) for c in chapters]
     df = Counter(key for document in documents for key in document)
@@ -29,7 +45,7 @@ def weighted_edges(api, chapters, readings, verses, lex_ids, output):
         if not freq:
             return np.zeros(100)
         weights = np.array([(1 + np.log(n)) * idf[k] for k, n in freq.items()])
-        result = weights @ vectors[list(freq)]
+        result = weights @ np.array([vectors[code] for code in freq])
         return result / np.linalg.norm(result)
 
     matrix = np.array([profile(doc) for doc in documents])
@@ -63,7 +79,7 @@ def weighted_edges(api, chapters, readings, verses, lex_ids, output):
                  source="BHSA 2021 and Tony Jurg BHSaddons",
                  license="CC BY-NC 4.0", licenseUrl="https://creativecommons.org/licenses/by-nc/4.0/",
                  model="Centered Hebrew Word2Vec, log TF, smoothed chapter IDF",
-                 chapters=str(total), scale="1000000"),
+                 chapters=str(total), scale="1000000", identity="BHSA Hebrew lex, full ASCII code"),
         "w2vTfidfFull": dict(description="Aliyah to full chapter, TF-IDF weighted Word2Vec cosine x 1000000"),
         "w2vTfidfRelated": dict(description="Aliyah to chapter excluding shared verses, TF-IDF weighted Word2Vec cosine x 1000000"),
     }

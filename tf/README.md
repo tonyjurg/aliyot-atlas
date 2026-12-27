@@ -18,7 +18,7 @@ from pathlib import Path
 from tf.core.fabric import FabricCore
 
 bhsa = Path.home() / "text-fabric-data/github/etcbc/bhsa/tf/2021"
-addons = Path("D:/tonyj/Onedrive/GitHub/BHSaddons")
+addons = Path("PATH_TO_BHSADDONS")
 tf = FabricCore(locations=[str(bhsa), str(addons / "tf/2021"),
                            str(addons / "aliyah/tf/2021"), str(Path("2021").resolve())])
 api = tf.load("aliyahParasha aliyahNumber aliyahName w2vTfidfFull w2vTfidfRelated")
