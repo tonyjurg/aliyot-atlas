@@ -32,12 +32,22 @@
         <span id="hebrew-name" dir="rtl" lang="he"></span>
         <strong id="reference"></strong>
       </div>
-      <div class="select-group score-mode">
-        <label for="mode">Chapter scope</label>
-        <select id="mode">
-          <option value="adjusted">Exclude shared verses</option>
-          <option value="full">Include shared verses</option>
-        </select>
+      <div class="score-mode">
+        <div class="select-group">
+          <label for="mode">Chapter scope</label>
+          <select id="mode">
+            <option value="adjusted">Exclude shared verses</option>
+            <option value="full">Include shared verses</option>
+          </select>
+        </div>
+        <div class="select-group">
+          <label for="link-kind">Lexical links</label>
+          <select id="link-kind">
+            <option value="all">Synonyms and antonyms</option>
+            <option value="synonym">Synonyms only</option>
+            <option value="antonym">Antonyms only</option>
+          </select>
+        </div>
       </div>
       <label class="tf-option" title="Reduce the influence of common lemmas and repetition">
         <input type="checkbox" id="tfidf"> TF-IDF weighting
@@ -63,14 +73,6 @@
         </select>
         <label class="sr" for="search">Find chapter</label>
         <input id="search" type="search" placeholder="Find a chapter" autocomplete="off">
-      </div>
-      <div class="link-filter">
-        <label for="link-kind">Lexical links</label>
-        <select id="link-kind">
-          <option value="all">Synonyms and antonyms</option>
-          <option value="synonym">Synonyms only</option>
-          <option value="antonym">Antonyms only</option>
-        </select>
       </div>
       <div class="rank-caption">
         <span id="count" aria-live="polite"></span>
