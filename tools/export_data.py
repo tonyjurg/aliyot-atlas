@@ -112,7 +112,7 @@ def export(bhsa, addons, berean, lexical, rebuild_weights):
                 lexemes=lexemes, codes=codes, senses=senses, relations=relations,
                 hebrewIds=[lex_ids[n] for n, _ in F.w2vLex.items()],
                 proposals=catalog.get("proposals", []))
-    split(data, ROOT / "site/data")
+    split(data, ROOT / "docs/data")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ Compare one of the 378 aliyot with Tanakh chapters using the BHSaddons Biblical 
 
 ## Open locally
 
-Open [site/index.html](site/index.html) in a recent browser. Keep the entire `site/` directory together. The app loads the selected reading and comparison chapter locally. It needs no server, accounts, package installation or network connection.
+Open [docs/index.html](docs/index.html) in a recent browser. Keep the entire `docs/` directory together. The app loads the selected reading and comparison chapter locally. It needs no server, accounts, package installation or network connection.
 
 ## Compare passages
 
@@ -20,7 +20,7 @@ Open [site/index.html](site/index.html) in a recent browser. Keep the entire `si
 
 ## Lexeme identity
 
-The analysis uses the full BHSA 2021 Hebrew [lex](https://etcbc.github.io/bhsa/features/lex/) code, including every disambiguating `=` and the part-of-speech suffix. The Hebrew spelling is a display label. The browser stores compact lexeme indices and resolves them through the code table in `site/data/atlas.js`. The importer checks every Hebrew word slot against the corresponding lex node and rejects duplicate codes within Hebrew. Aramaic has its own vocabulary and is outside the scoring model.
+The analysis uses the full BHSA 2021 Hebrew [lex](https://etcbc.github.io/bhsa/features/lex/) code, including every disambiguating `=` and the part-of-speech suffix. The Hebrew spelling is a display label. The browser stores compact lexeme indices and resolves them through the code table in `docs/data/atlas.js`. The importer checks every Hebrew word slot against the corresponding lex node and rejects duplicate codes within Hebrew. Aramaic has its own vocabulary and is outside the scoring model.
 
 Enable **BHSA lex** for the codes beneath the Hebrew word parts and alongside shared lemmas. The lexical links panel shows both codes. For example, `RMWN==/` in 2 Kings 5:18 and `RMWN===/` in 2 Samuel 4 are distinct despite their identical Hebrew spelling. The model learns separate vectors for them. If a single code has multiple editorial senses, the sense assignments still depend on the individual word slots.
 
@@ -53,9 +53,9 @@ The weighting changes the rankings. Its usefulness for identifying literary para
 
 ## Repository
 
-- `site/` is the complete static web app and the directory to publish. The interface and offline logic live in `index.html`, `style.css` and `app.js`.
-- `site/data/atlas.js` contains the catalogue, lexeme codes and BHSA book names. The 54 files `p01.js` through `p54.js` each contain one parasha's text and its seven score sets. The `c000.js` through `c154.js` files hold small groups of up to six complete chapters. The browser requests these as needed, including when a chapter crosses a parasha boundary. The scores are integer millionths from the Text-Fabric edges. Each reading contains the full score array and a sparse map of changed or missing scores for the adjusted mode.
-- `tools/chunks.py` writes the offline data files. The app loads the lexical index in `site/data/links.js` with the selected reading. When hosted, inspect the browser Network panel for the actual transferred size and the `Content-Encoding` response header.
+- `docs/` is the complete static web app and the directory to publish. The interface and offline logic live in `index.html`, `style.css` and `app.js`.
+- `docs/data/atlas.js` contains the catalogue, lexeme codes and BHSA book names. The 54 files `p01.js` through `p54.js` each contain one parasha's text and its seven score sets. The `c000.js` through `c154.js` files hold small groups of up to six complete chapters. The browser requests these as needed, including when a chapter crosses a parasha boundary. The scores are integer millionths from the Text-Fabric edges. Each reading contains the full score array and a sparse map of changed or missing scores for the adjusted mode.
+- `tools/chunks.py` writes the offline data files. The app loads the lexical index in `docs/data/links.js` with the selected reading. When hosted, inspect the browser Network panel for the actual transferred size and the `Content-Encoding` response header.
 - `tools/export_data.py` rebuilds the browser snapshot. Run from the repository root with Python, NumPy and Text-Fabric. The inputs are BHSA 2021, BHSaddons with its standard and aliyah modules, the BHSA Berean feature repository and the validated web export from BHSA-Lexical-Relations. The current snapshot uses the draft-inclusive export.
 
 ```sh
@@ -64,7 +64,7 @@ python tools/export_data.py PATH_TO_BHSA_TF_2021 PATH_TO_BHSADDONS PATH_TO_BHSA_
 
 The importer reads the existing weighted edge features in `tf/2021`. Add `--rebuild-weights` only when explicitly regenerating those features. See [Text-Fabric usage](tf/README.md).
 
-For GitHub Pages, use a custom GitHub Actions workflow that uploads only `site/` as the Pages artifact. GitHub's branch publishing settings offer the repository root or `docs/`. See [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+For GitHub Pages, open **Settings > Pages**, choose **Deploy from a branch**, select **main** and **/docs**, then save. See [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
 ## Attribution and use
 
