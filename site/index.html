@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aliyot Atlas · Tanakh comparison</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data/atlas.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <div class="brand">
+        <svg width="37" height="34" viewBox="0 0 40 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M20 9C16 5 10 4 3 4v23c7 0 12 1 17 5 5-4 10-5 17-5V4c-7 0-13 1-17 5Zm0 0v23M7 10q5 0 9 2M7 15q5 0 9 2M7 20q5 0 9 2M33 10q-5 0-9 2M33 15q-5 0-9 2M33 20q-5 0-9 2"/>
+        </svg>
+        <h1>Aliyot Atlas</h1>
+      </div>
+      <div class="mast-actions">
+        <button id="review-open" class="quiet">Review links</button>
+        <button id="about" class="quiet">About the scores <span aria-hidden="true">ⓘ</span></button>
+      </div>
+    </div>
+    <div class="wrap controls">
+      <div class="select-group">
+        <label for="parasha">Parasha</label>
+        <select id="parasha"></select>
+      </div>
+      <div class="select-group">
+        <span id="aliyah-label">Aliyah</span>
+        <div id="aliyot" role="group" aria-labelledby="aliyah-label"></div>
+      </div>
+      <div class="reading-ref">
+        <span id="hebrew-name" dir="rtl" lang="he"></span>
+        <strong id="reference"></strong>
+      </div>
+      <div class="select-group score-mode">
+        <label for="mode">Chapter scope</label>
+        <select id="mode">
+          <option value="adjusted">Exclude shared verses</option>
+          <option value="full">Include shared verses</option>
+        </select>
+      </div>
+      <label class="tf-option" title="Reduce the influence of common lemmas and repetition">
+        <input type="checkbox" id="tfidf"> TF-IDF weighting
+      </label>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="panel ranking" aria-label="Ranked chapters">
+      <div class="section-head">
+        <h2>Chapter rankings</h2>
+        <button id="export" title="Download the filtered ranking as CSV">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>
+          CSV
+        </button>
+      </div>
+      <div class="filters">
+        <label class="sr" for="division">Tanakh division</label>
+        <select id="division">
+          <option value="all">All Tanakh</option>
+          <option value="0">Torah</option>
+          <option value="1">Nevi’im</option>
+          <option value="2">Ketuvim</option>
+        </select>
+        <label class="sr" for="search">Find chapter</label>
+        <input id="search" type="search" placeholder="Find a chapter" autocomplete="off">
+      </div>
+      <div class="rank-caption">
+        <span id="count" aria-live="polite"></span>
+        <label class="linked-only"><input type="checkbox" id="linked"> With links <span id="linked-count"></span></label>
+        <span>Cosine</span>
+      </div>
+      <div id="rankings" tabindex="0" aria-label="Chapters in descending score order"></div>
+    </section>
+    <section class="panel comparison" aria-label="Passage comparison">
+      <div id="summary" class="summary">
+        <div><span class="overline" id="location"></span><h2 id="chapter-title"></h2></div>
+        <div class="weight"><strong id="weight"></strong><span>Cosine similarity</span></div>
+      </div>
+      <p id="notice" hidden></p>
+      <div class="tabs">
+        <button id="passages-tab" aria-pressed="true">Passages</button>
+        <button id="links-tab" aria-pressed="false">Lexical links <span id="link-count"></span></button>
+        <div id="pointing">
+          <label><input type="checkbox" id="marks" checked> Vowel points</label>
+          <label><input type="checkbox" id="berean"> Berean text</label>
+          <label><input type="checkbox" id="glosses"> Glosses</label>
+        </div>
+      </div>
+      <div id="passages">
+        <div class="terms">
+          <div class="term-label">Shared lemmas <span id="term-count"></span></div>
+          <div id="terms" aria-label="Select a lemma to highlight in both passages"></div>
+          <button id="more-terms" aria-expanded="false" aria-controls="terms">Show all</button>
+        </div>
+        <div class="columns">
+          <section><h3 id="left-title"></h3><div id="left-text" class="text" tabindex="0" aria-labelledby="left-title"></div></section>
+          <section><h3 id="right-title"></h3><div id="right-text" class="text" tabindex="0" aria-labelledby="right-title"></div></section>
+        </div>
+      </div>
+      <div id="links" hidden></div>
+      <p id="empty" hidden>No scored chapters match this search. Try another book or clear the search.</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>BHSA 2021 · BHSaddons · Berean Standard Bible</span>
+    <a href="https://www.tj-engineering.nl" class="credit"><img src="assets/tje-black.png" alt="" width="34" height="34">TJ Engineering</a>
+  </footer>
+  <dialog id="review" aria-labelledby="review-title">
+    <form method="dialog"><button aria-label="Close review">×</button></form>
+    <h2 id="review-title">Review lexical links</h2>
+    <p id="review-progress"></p>
+    <label for="pair">Sense pair</label>
+    <select id="pair"></select>
+    <div id="pair-details"></div>
+    <div id="witnesses"></div>
+    <div class="review-fields">
+      <label>Decision
+        <select id="decision">
+          <option value="">Unreviewed</option><option>Accept</option><option>Revise</option><option>Reject</option>
+        </select>
+      </label>
+      <label>Notes<textarea id="notes" rows="2" placeholder="Sense, relation type, weight or verse corrections"></textarea></label>
+    </div>
+    <div class="review-actions">
+      <button id="previous">Previous</button><button id="next">Next</button>
+      <button id="review-export">Export review CSV</button>
+    </div>
+    <small id="storage-status"></small>
+  </dialog>
+  <dialog id="method">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <h2>About the scores</h2>
+    <p>Each weight is the cosine between the aliyah and chapter vectors. The 100-dimensional Word2Vec model learned from Hebrew lexemes in the Tanakh. Passage vectors use nouns, names, verbs and adjectives.</p>
+    <p><b>TF-IDF weighting</b> gives more influence to lemmas found in fewer chapters and reduces the effect of repetition. With it off, every eligible occurrence has equal weight. Both modes exclude prepositions, articles and conjunctions from passage vectors.</p>
+    <p><b>Exclude shared verses</b> removes the selected aliyah’s verses from each chapter before scoring. A chapter disappears if nothing remains. <b>Include shared verses</b> compares the full chapter, including any overlap.</p>
+    <p><b>Berean text</b> shows the Berean Standard Bible aligned to BHSA verse numbers. <b>Glosses</b> shows short BHSA lexeme meanings for individual word parts. These can differ from the contextual translation.</p>
+    <p>Scores range from −1 to 1. They describe similar patterns of word use. Shared lemmas can help explain a match, but the model can also connect different words. The lexical links are a small draft set of annotated senses.</p>
+    <p>Six chapters have no Hebrew content vector under the language filter. These are Daniel 3–7 and Ezra 5. The Hebrew text follows BHSA 2021 ketiv and verse numbering.</p>
+    <p>Data from the Eep Talstra Centre for Bible and Computer, Vrije Universiteit Amsterdam, and Tony Jurg’s BHSaddons. Distributed under CC BY-NC 4.0. See README.md for details.</p>
+  </dialog>
+  <noscript>Enable JavaScript to compare passages.</noscript>
+</body>
+</html>
