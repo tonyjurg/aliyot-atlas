@@ -8,6 +8,16 @@ Compare one of the 378 aliyot with Tanakh chapters using the BHSaddons Biblical 
 
 Open [docs/index.html](docs/index.html) in a recent browser. Keep the entire `docs/` directory together. The app loads the selected reading and comparison chapter locally. It needs no server, accounts, package installation or network connection.
 
+## Links to a reading
+
+Copy the browser address to share the current comparison. [Shemot, aliyah 1](https://tonyjurg.github.io/aliyot-atlas/?parasha=13&aliyah=1) opens the highest-ranked chapter. Use the annual parasha number (1–54) or the name shown in the selector, and an aliyah number (1–7). Both default to 1.
+
+- `chapter` takes the displayed book and chapter, such as `Exodus+3`. If it falls outside the filtered results, Atlas opens the first available match.
+- `mode=full` includes shared verses. `tfidf=1` enables TF-IDF weighting.
+- `division` accepts `0` for Torah, `1` for Nevi’im and `2` for Ketuvim.
+- `links=synonym` or `links=antonym` selects the link type. `linked=1` limits the ranking to chapters with links. `tab=links` opens the links tab.
+- `berean=1`, `glosses=1` and `codes=1` show the translation, glosses and BHSA lex codes. `marks=0` hides vowel points.
+
 ## Compare passages
 
 1. Select one of the 54 parashot and an aliyah from 1 through 7. The range in the header and the fixed reading title belongs to the selected aliyah.

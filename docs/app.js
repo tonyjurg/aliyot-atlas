@@ -49,6 +49,51 @@ let showLinks = false;
 for (const row of readings) {
   if (row[2] === 1) parasha.add(new Option(row[3], row[1]));
 }
+const params = new URLSearchParams(location.search);
+const requestedParasha = params.get("parasha")?.trim().toLowerCase();
+const initial = [...parasha.options].find(option =>
+  option.value === String(Number(requestedParasha)) || option.text.toLowerCase() === requestedParasha);
+if (initial) parasha.value = initial.value;
+const requestedAliyah = Number(params.get("aliyah"));
+if (Number.isInteger(requestedAliyah) && requestedAliyah >= 1 && requestedAliyah <= 7) {
+  aliyah = requestedAliyah;
+}
+const filters = {mode: "mode", links: "link-kind", division: "division"};
+const toggles = ["tfidf", "linked", "berean", "glosses", "codes", "marks"];
+for (const [key, id] of Object.entries(filters)) {
+  const select = el(id);
+  if ([...select.options].some(option => option.value === params.get(key))) {
+    select.value = params.get(key);
+  }
+}
+for (const id of toggles) {
+  const value = params.get(id);
+  if (value === "1" || value === "0") el(id).checked = value === "1";
+}
+showLinks = params.get("tab") === "links";
+
+function updateUrl() {
+  const url = new URL(location.href);
+  const query = url.searchParams;
+  query.set("parasha", parasha.value);
+  query.set("aliyah", aliyah);
+  if (selected) query.set("chapter", chapterName(selected.index));
+  else query.delete("chapter");
+  for (const [key, id] of Object.entries(filters)) {
+    const select = el(id);
+    if (select.selectedIndex === 0) query.delete(key);
+    else query.set(key, select.value);
+  }
+  for (const id of toggles) {
+    const input = el(id);
+    if (input.checked === input.defaultChecked) query.delete(id);
+    else query.set(id, input.checked ? "1" : "0");
+  }
+  if (showLinks) query.set("tab", "links");
+  else query.delete("tab");
+  history.replaceState(null, "", url);
+}
+
 for (let i = 1; i <= 7; i++) {
   const button = document.createElement("button");
   button.textContent = i;
@@ -88,9 +133,9 @@ function reference() {
   return book + " " + first + "–" + end;
 }
 
-async function loadReading() {
+async function loadReading(chapter = "") {
   const current = ++revision;
-  reading = null;
+  reading = selected = null;
   const key = "p" + parasha.value.padStart(2, "0");
   el("rankings").replaceChildren();
   el("export").disabled = true;
@@ -113,7 +158,7 @@ async function loadReading() {
   el("hebrew-name").textContent = reading[4];
   el("reference").textContent = "Aliyah " + aliyah + " · " + reference();
   el("search").value = "";
-  refresh();
+  refresh(false, chapter);
 }
 
 function score(index) {
@@ -123,7 +168,7 @@ function score(index) {
   return reading[offset][index];
 }
 
-function refresh(keepChapter = false) {
+function refresh(keepChapter = false, chapter = "") {
   if (!reading) return;
   ++revision;
   const query = el("search").value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -198,9 +243,13 @@ function refresh(keepChapter = false) {
       ? "No matching links for this selection. Clear With links to see all scored chapters, or try Bereshit, aliyah 1."
       : "No scored chapters match this search. Try another book or clear the search.";
     el("notice").hidden = el("links").hidden = el("passages").hidden = true;
+    selected = null;
+    updateUrl();
     return;
   }
-  const position = keepChapter === true && selected ? ranked.findIndex(r => chapters[r.index][0] === selected.id) : -1;
+  const position = chapter
+    ? ranked.findIndex(r => chapterName(r.index).toLowerCase() === chapter.toLowerCase())
+    : keepChapter === true && selected ? ranked.findIndex(r => r.index === selected.index) : -1;
   choose(Math.max(0, position));
 }
 
@@ -424,6 +473,7 @@ function setTab(links) {
   el("links-tab").setAttribute("aria-pressed", links);
   el("passages").hidden = el("pointing").hidden = links;
   el("links").hidden = !links;
+  updateUrl();
 }
 
 async function choose(position) {
@@ -457,7 +507,7 @@ async function choose(position) {
     if (current !== revision) return;
   }
   el("empty").hidden = true;
-  selected = {id, book, left: passage(reading[5], reading[6], false), right: passage(start, end, exclude)};
+  selected = {id, index, book, left: passage(reading[5], reading[6], false), right: passage(start, end, exclude)};
   highlights.clear();
   setTab(showLinks);
   renderTerms(selected.left, selected.right);
@@ -492,8 +542,12 @@ el("mode").onchange = el("division").onchange = el("tfidf").onchange = refresh;
 el("search").oninput = refresh;
 el("linked").onchange = refresh;
 el("link-kind").onchange = () => refresh(true);
-el("marks").onchange = el("berean").onchange = el("glosses").onchange = renderPassages;
+el("marks").onchange = el("berean").onchange = el("glosses").onchange = () => {
+  renderPassages();
+  updateUrl();
+};
 el("codes").onchange = () => {
+  updateUrl();
   renderTerms(selected.left, selected.right);
   renderPassages();
 };
@@ -507,4 +561,4 @@ el("passages-tab").onclick = () => setTab(false);
 el("links-tab").onclick = () => setTab(true);
 el("about").onclick = () => el("method").showModal();
 el("export").onclick = download;
-loadReading();
+loadReading(params.get("chapter")?.trim());
