@@ -1,0 +1,3 @@
+# Needed only to regenerate the data with tools/export_data.py.
+numpy
+text-fabric
