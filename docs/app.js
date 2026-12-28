@@ -481,6 +481,24 @@ async function choose(position) {
   const {index, weight} = ranked[position];
   const [id, book, , start, end] = chapters[index];
   for (const [i, row] of [...el("rankings").children].entries()) row.setAttribute("aria-pressed", i === position);
+  const tabs = document.querySelector(".tabs");
+  if (!verses[start] || !verses[end]) {
+    // Nothing from the previous chapter may stay visible or clickable.
+    selected = null;
+    el("summary").hidden = tabs.hidden = el("notice").hidden = true;
+    el("passages").hidden = el("links").hidden = true;
+    el("empty").hidden = false;
+    el("empty").textContent = "Loading chapter…";
+    try {
+      await loadPart("c" + String(Math.floor(index / 6)).padStart(3, "0"));
+    } catch (error) {
+      if (current === revision) loadError(error);
+      return;
+    }
+    if (current !== revision) return;
+  }
+  el("summary").hidden = tabs.hidden = false;
+  el("empty").hidden = true;
   el("location").textContent = divisions[division(book)] + " · Rank " + (position + 1);
   el("chapter-title").textContent = chapterName(index);
   el("weight").textContent = format(weight);
@@ -494,19 +512,6 @@ async function choose(position) {
   el("notice").hidden = !overlap;
   el("notice").textContent = overlap + " shared " + (overlap === 1 ? "verse" : "verses") +
     (exclude ? " excluded from the chapter text and score." : " included in the chapter text and score.");
-  if (!verses[start] || !verses[end]) {
-    el("passages").hidden = el("links").hidden = true;
-    el("empty").hidden = false;
-    el("empty").textContent = "Loading chapter…";
-    try {
-      await loadPart("c" + String(Math.floor(index / 6)).padStart(3, "0"));
-    } catch (error) {
-      if (current === revision) loadError(error);
-      return;
-    }
-    if (current !== revision) return;
-  }
-  el("empty").hidden = true;
   selected = {id, index, book, left: passage(reading[5], reading[6], false), right: passage(start, end, exclude)};
   highlights.clear();
   setTab(showLinks);
@@ -548,6 +553,7 @@ el("marks").onchange = el("berean").onchange = el("glosses").onchange = () => {
 };
 el("codes").onchange = () => {
   updateUrl();
+  if (!selected) return;
   renderTerms(selected.left, selected.right);
   renderPassages();
 };
