@@ -589,6 +589,24 @@ el("more-terms").onclick = () => {
   if (!expanded) el("terms").scrollTop = 0;
 };
 el("passages-tab").onclick = () => setTab(false);
+
+// Roving tabindex: Tab enters and leaves the list, arrows move inside it.
+function rove(target) {
+  for (const row of el("rankings").children) row.tabIndex = row === target ? 0 : -1;
+}
+new MutationObserver(() => {
+  const list = el("rankings");
+  rove(list.querySelector('[aria-pressed="true"]') || list.firstElementChild);
+}).observe(el("rankings"), {childList: true, subtree: true, attributeFilter: ["aria-pressed"]});
+el("rankings").addEventListener("keydown", event => {
+  const rows = [...el("rankings").children];
+  const at = rows.indexOf(document.activeElement);
+  const to = {ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1}[event.key];
+  if (to === undefined || !rows[to]) return;
+  event.preventDefault();
+  rove(rows[to]);
+  rows[to].focus();
+});
 el("links-tab").onclick = () => setTab(true);
 el("about").onclick = () => el("method").showModal();
 el("strength").onchange = () => refresh(true);
