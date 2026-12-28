@@ -31,8 +31,10 @@ function loadPart(key) {
 
 function loadError(error) {
   el("empty").hidden = false;
-  el("empty").textContent = "Could not load data/" + error.message +
-    ".js. Extract the complete ZIP and reopen index.html.";
+  const advice = location.protocol === "file:"
+    ? "Extract the complete download and reopen index.html."
+    : "Check your connection and reload the page.";
+  el("empty").textContent = "Could not load data/" + error.message + ".js. " + advice;
 }
 const el = id => document.getElementById(id);
 const divisions = ["Torah", "Nevi’im", "Ketuvim"];
@@ -143,6 +145,7 @@ async function loadReading(chapter = "") {
   reading = selected = chosen = null;
   const key = "p" + parasha.value.padStart(2, "0");
   el("rankings").replaceChildren();
+  el("hebrew-name").textContent = el("reference").textContent = "";
   el("export").disabled = true;
   el("summary").hidden = el("notice").hidden = el("passages").hidden = el("links").hidden = true;
   document.querySelector(".tabs").hidden = true;
