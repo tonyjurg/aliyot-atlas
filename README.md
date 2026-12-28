@@ -4,6 +4,8 @@
 
 Compare one of the 378 aliyot with Tanakh chapters using the BHSaddons Biblical Hebrew Word2Vec graph.
 
+[**Tony Jurg (@tonyjurg)**](https://github.com/tonyjurg) maintains Aliyot Atlas and the BHSaddons data behind its chapter comparisons.
+
 ## Open locally
 
 Open [docs/index.html](docs/index.html) in a recent browser. Keep the entire `docs/` directory together. The app loads the selected reading and comparison chapter locally. It needs no server, accounts, package installation or network connection.
@@ -15,7 +17,7 @@ Copy the browser address to share the current comparison. [Shemot, aliyah 1](htt
 - `chapter` takes the displayed book and chapter, such as `Exodus+3`. If it falls outside the filtered results, Atlas opens the first available match.
 - `mode=full` includes shared verses. `tfidf=1` enables TF-IDF weighting.
 - `division` accepts `0` for Torah, `1` for Nevi’im and `2` for Ketuvim.
-- `links=synonym` or `links=antonym` selects the link type. `linked=1` limits the ranking to chapters with links. `tab=links` opens the links tab.
+- `links=synonym` or `links=antonym` selects the link type. `strength=2` keeps links rated 2 or 3, and `strength=3` keeps only the strongest links. `linked=1` limits the ranking to chapters with links. `tab=links` opens the links tab.
 - `berean=1`, `glosses=1` and `codes=1` show the translation, glosses and BHSA lex codes. `marks=0` hides vowel points.
 
 ## Compare passages
@@ -24,7 +26,7 @@ Copy the browser address to share the current comparison. [Shemot, aliyah 1](htt
 2. Choose a scoring mode. **Exclude shared verses** is the default. **Include shared verses** uses the full chapter.
 3. Filter the list by Torah, Nevi’im or Ketuvim, or type part of a chapter name, such as `Psalms 104`. Click a chapter to read the pair. The ranking is relative to the filtered list.
 4. Click shared Hebrew lemmas to highlight each selected term in both panes. Click a selected term again to remove just that highlight. Use the checkmark beside Shared lemmas to select or clear all. Turn off vowel points for consonantal reading.
-5. Select **With links** to show only chapters with matching pairs. Choose synonyms, antonyms or both. Open **Lexical links** for the paired lexemes, full verse references and editorial weights. Click a verse reference in either passage or the links panel to open it in SHEBANQ.
+5. Select **With links** to show only chapters with matching pairs. Choose synonyms, antonyms or both and set the minimum **Link strength**. The strength filter changes the matching pairs and the **With links** results. Open **Lexical links** for the paired lexemes, full verse references and editorial weights. Click a verse reference in either passage or the links panel to open it in SHEBANQ.
 6. Turn on **Berean text** for the aligned English verse or **Glosses** for short English meanings immediately beneath each Hebrew word. The Hebrew stays in its original right-to-left order. A dot separates the glosses of attached word parts. These controls work independently. The BHSA glosses may differ from the contextual translation.
 7. Turn on **TF-IDF weighting** to reduce the influence of common lemmas and repetition. Use **CSV** to export the visible ranking, including BHSA chapter IDs, aliyah IDs, scores, weighting and chapter scope.
 
@@ -66,7 +68,7 @@ The weighting changes the rankings. Its usefulness for identifying literary para
 - `docs/` is the complete static web app and the directory to publish. The interface and offline logic live in `index.html`, `style.css` and `app.js`.
 - `docs/data/atlas.js` contains the catalogue, lexeme codes and BHSA book names. The 54 files `p01.js` through `p54.js` each contain one parasha's text and its seven score sets. The `c000.js` through `c154.js` files hold small groups of up to six complete chapters. The browser requests these as needed, including when a chapter crosses a parasha boundary. The scores are integer millionths from the Text-Fabric edges. Each reading contains the full score array and a sparse map of changed or missing scores for the adjusted mode.
 - `tools/chunks.py` writes the offline data files. The app loads the lexical index in `docs/data/links.js` with the selected reading. When hosted, inspect the browser Network panel for the actual transferred size and the `Content-Encoding` response header.
-- `tools/export_data.py` rebuilds the browser snapshot. Run from the repository root with Python, NumPy and Text-Fabric. The inputs are BHSA 2021, BHSaddons with its standard and aliyah modules, the BHSA Berean feature repository and the validated web export from BHSA-Lexical-Relations. The current snapshot uses the draft-inclusive export.
+- `tools/export_data.py` rebuilds the browser snapshot. Run from the repository root with Python, NumPy and Text-Fabric. The inputs are BHSA 2021, BHSaddons with its standard and aliyah modules, the BHSA Berean feature repository and the validated web export from BHSA-Lexical-Relations. The current snapshot uses the draft-inclusive export. The `provenance` entry in `docs/data/atlas.js` records the lexical file’s SHA-256 hash and the Git revisions of the three source datasets when available.
 
 ```sh
 python tools/export_data.py PATH_TO_BHSA_TF_2021 PATH_TO_BHSADDONS PATH_TO_BHSA_BEREAN PATH_TO_LEXICAL_JSON
