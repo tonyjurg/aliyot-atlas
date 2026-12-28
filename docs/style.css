@@ -1,7 +1,7 @@
 :root {
   --paper: #f4f3ef;
   --ink: #1b3435;
-  --muted: #627473;
+  --muted: #596a69;
   --line: #dfe5e1;
   --teal: #11695d;
   --pale: #e4f2ee;
@@ -92,7 +92,7 @@ h2 { font-size: 26px; letter-spacing: -.5px; line-height: 1.2; }
 }
 .row:hover { background: #f5f8f6; }
 .row[aria-pressed="true"] { background: var(--pale); box-shadow: inset 4px 0 var(--teal); }
-.ordinal { color: #718380; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ordinal { color: #596a69; font-size: 13px; font-variant-numeric: tabular-nums; }
 .row-name { font-weight: 600; font-size: 15px; }
 .row-score { color: var(--teal); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
 .track { display: block; margin-top: 6px; background: #e6ece9; height: 4px; border-radius: 4px; overflow: hidden; }
