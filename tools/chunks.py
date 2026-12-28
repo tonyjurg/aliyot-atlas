@@ -16,6 +16,8 @@ def split(data, output):
     catalog = {key: data[key] for key in ("books", "bhsaBooks", "chapters", "lexemes", "codes")}
     catalog["readings"] = [row[:7] for row in readings]
     catalog["parts"] = {}
+    if "provenance" in data:
+        catalog["provenance"] = data["provenance"]
     write(output / "atlas.js", "window.ATLAS", catalog)
     write_links(data, output)
     for number in range(1, 55):

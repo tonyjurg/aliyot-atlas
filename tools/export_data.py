@@ -1,7 +1,9 @@
 """Export an offline browser snapshot from local BHSA and BHSaddons modules."""
 import argparse
+import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 from tf.core.fabric import FabricCore
@@ -14,6 +16,16 @@ BOOKS = ("Genesis Exodus Leviticus Numbers Deuteronomy Joshua Judges 1Samuel 2Sa
          "1Kings 2Kings Isaiah Jeremiah Ezekiel Hosea Joel Amos Obadiah Jonah Micah Nahum "
          "Habakkuk Zephaniah Haggai Zechariah Malachi Psalms Job Proverbs Ruth Song_of_Songs "
          "Ecclesiastes Lamentations Esther Daniel Ezra Nehemiah 1Chronicles 2Chronicles").split()
+
+
+def provenance(lexical, **checkouts):
+    """Identify the inputs; a commit is None when a path is not a git checkout."""
+    result = {"lexicalSha256": hashlib.sha256(lexical.read_bytes()).hexdigest()}
+    for name, path in checkouts.items():
+        run = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
+                             capture_output=True, text=True)
+        result[name] = run.stdout.strip() if run.returncode == 0 else None
+    return result
 
 
 def export(bhsa, addons, berean, lexical, rebuild_weights):
@@ -114,6 +126,7 @@ def export(bhsa, addons, berean, lexical, rebuild_weights):
                 lexemes=lexemes, codes=codes, senses=senses, relations=relations,
                 hebrewIds=[lex_ids[n] for n, _ in F.w2vLex.items()],
                 proposals=catalog.get("proposals", []))
+    data["provenance"] = provenance(lexical, bhsa=bhsa, addons=addons, berean=berean)
     split(data, ROOT / "docs/data")
 
 
