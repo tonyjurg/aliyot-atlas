@@ -41,7 +41,9 @@ def export(bhsa, addons, berean, lexical, rebuild_weights):
         raise ValueError("Check BHSA 2021 and BHSaddons paths")
     F, E, L, T = api.F, api.E, api.L, api.T
     names = [re.sub(r"^([12])", r"\1 ", name.replace("_", " ")) for name in BOOKS]
-    book_ids = {F.book.v(b): i for i, b in enumerate(F.otype.s("book"))}
+    # Section labels depend on the Text-Fabric language. Keep the BHSA book
+    # codes for SHEBANQ, but resolve chapter membership by node identity.
+    book_ids = {b: i for i, b in enumerate(F.otype.s("book"))}
     verse_ids = {v: i for i, v in enumerate(F.otype.s("verse"))}
     lex_ids = {v: i for i, v in enumerate(F.otype.s("lex"))}
     codes = [F.lex.v(v) for v in lex_ids]
@@ -95,7 +97,8 @@ def export(bhsa, addons, berean, lexical, rebuild_weights):
         verses.append([f"{chapter}:{number}", text.strip(), tokens, annotations, translation, glosses])
     chapters = []
     for c in F.otype.s("chapter"):
-        book, chapter = T.sectionFromNode(c)
+        book, = L.u(c, otype="book")
+        _, chapter = T.sectionFromNode(c)
         section = L.d(c, otype="verse")
         chapters.append([c, book_ids[book], chapter, verse_ids[section[0]], verse_ids[section[-1]]])
     readings = []
@@ -122,7 +125,7 @@ def export(bhsa, addons, berean, lexical, rebuild_weights):
         weighted_edges(api, chapters, readings, verses, codes, vectors, ROOT / "tf/2021")
     else:
         check_stored(api, chapters, readings, verses, codes, vectors)
-    data = dict(books=names, bhsaBooks=list(book_ids), chapters=chapters, readings=readings, verses=verses,
+    data = dict(books=names, bhsaBooks=[F.book.v(b) for b in book_ids], chapters=chapters, readings=readings, verses=verses,
                 lexemes=lexemes, codes=codes, senses=senses, relations=relations,
                 hebrewIds=[lex_ids[n] for n, _ in F.w2vLex.items()],
                 proposals=catalog.get("proposals", []))
