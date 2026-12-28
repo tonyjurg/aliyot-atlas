@@ -44,6 +44,9 @@ const parasha = el("parasha");
 let aliyah = 1;
 let reading, ranked, selected, linked;
 const highlights = new Set();
+let chosen = null;
+let shown = "";
+let searchTimer;
 let showLinks = false;
 
 for (const row of readings) {
@@ -135,7 +138,7 @@ function reference() {
 
 async function loadReading(chapter = "") {
   const current = ++revision;
-  reading = selected = null;
+  reading = selected = chosen = null;
   const key = "p" + parasha.value.padStart(2, "0");
   el("rankings").replaceChildren();
   el("export").disabled = true;
@@ -249,7 +252,7 @@ function refresh(keepChapter = false, chapter = "") {
   }
   const position = chapter
     ? ranked.findIndex(r => chapterName(r.index).toLowerCase() === chapter.toLowerCase())
-    : keepChapter === true && selected ? ranked.findIndex(r => r.index === selected.index) : -1;
+    : keepChapter === true && chosen !== null ? ranked.findIndex(r => r.index === chosen) : -1;
   choose(Math.max(0, position));
 }
 
@@ -276,6 +279,9 @@ function renderTerms(left, right) {
   const a = vocabulary(left), b = vocabulary(right);
   const common = [...a.keys()].filter(k => b.has(k))
     .sort((x, y) => b.get(y) * a.get(y) - b.get(x) * a.get(x));
+  for (const key of highlights) {
+    if (!a.has(key) || !b.has(key)) highlights.delete(key);
+  }
   el("term-count").textContent = common.length;
   el("terms").classList.remove("expanded");
   el("more-terms").textContent = "Show all";
@@ -479,6 +485,7 @@ function setTab(links) {
 async function choose(position) {
   const current = ++revision;
   const {index, weight} = ranked[position];
+  chosen = index;
   const [id, book, , start, end] = chapters[index];
   for (const [i, row] of [...el("rankings").children].entries()) row.setAttribute("aria-pressed", i === position);
   const tabs = document.querySelector(".tabs");
@@ -513,10 +520,13 @@ async function choose(position) {
   el("notice").textContent = overlap + " shared " + (overlap === 1 ? "verse" : "verses") +
     (exclude ? " excluded from the chapter text and score." : " included in the chapter text and score.");
   selected = {id, index, book, left: passage(reading[5], reading[6], false), right: passage(start, end, exclude)};
-  highlights.clear();
+  const view = reading[0] + ":" + index;
+  const changed = view !== shown;
+  shown = view;
+  if (changed) highlights.clear();
   setTab(showLinks);
   renderTerms(selected.left, selected.right);
-  renderPassages(true);
+  renderPassages(changed);
   renderLinks(index);
 }
 
@@ -543,9 +553,12 @@ function download() {
 }
 
 parasha.onchange = () => { aliyah = 1; loadReading(); };
-el("mode").onchange = el("division").onchange = el("tfidf").onchange = refresh;
-el("search").oninput = refresh;
-el("linked").onchange = refresh;
+el("mode").onchange = el("division").onchange = el("tfidf").onchange =
+  el("linked").onchange = () => refresh(true);
+el("search").oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => refresh(true), 150);
+};
 el("link-kind").onchange = () => refresh(true);
 el("marks").onchange = el("berean").onchange = el("glosses").onchange = () => {
   renderPassages();
