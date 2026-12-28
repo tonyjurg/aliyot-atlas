@@ -56,13 +56,3 @@ def write_links(data, output):
         by_verse.append(sorted(codes & relevant))
     write(output / "links.js", "window.ATLAS.parts.links",
           {"pairs": list(pairs.values()), "byVerse": by_verse, "labels": labels, "hebrewIds": sorted(hebrew)})
-
-
-if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser()
-    parser.add_argument("snapshot", type=Path)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
-    source = args.snapshot.read_text("utf-8").removeprefix("window.ATLAS = ").rstrip(";\n")
-    split(json.loads(source), args.output)
