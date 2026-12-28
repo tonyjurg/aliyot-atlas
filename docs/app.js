@@ -54,8 +54,10 @@ for (const row of readings) {
 }
 const params = new URLSearchParams(location.search);
 const requestedParasha = params.get("parasha")?.trim().toLowerCase();
+const fold = name => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 const initial = [...parasha.options].find(option =>
-  option.value === String(Number(requestedParasha)) || option.text.toLowerCase() === requestedParasha);
+  option.value === String(Number(requestedParasha)) ||
+  fold(option.text) === fold(requestedParasha || ""));
 if (initial) parasha.value = initial.value;
 const requestedAliyah = Number(params.get("aliyah"));
 if (Number.isInteger(requestedAliyah) && requestedAliyah >= 1 && requestedAliyah <= 7) {
