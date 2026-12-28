@@ -65,7 +65,7 @@ const requestedAliyah = Number(params.get("aliyah"));
 if (Number.isInteger(requestedAliyah) && requestedAliyah >= 1 && requestedAliyah <= 7) {
   aliyah = requestedAliyah;
 }
-const filters = {mode: "mode", links: "link-kind", division: "division"};
+const filters = {mode: "mode", links: "link-kind", strength: "strength", division: "division"};
 const toggles = ["tfidf", "linked", "berean", "glosses", "codes", "marks"];
 for (const [key, id] of Object.entries(filters)) {
   const select = el(id);
@@ -192,6 +192,7 @@ function refresh(keepChapter = false, chapter = "") {
   const targets = new Map();
   for (const [x, y, ...details] of pairs) {
     if (kind !== "all" && details[0] !== kind) continue;
+    if (details[1] < Number(el("strength").value)) continue;
     if (source.has(x)) targets.set(y, [...(targets.get(y) || []), [x, y, ...details]]);
     if (source.has(y)) targets.set(x, [...(targets.get(x) || []), [y, x, ...details]]);
   }
@@ -584,5 +585,6 @@ el("more-terms").onclick = () => {
 el("passages-tab").onclick = () => setTab(false);
 el("links-tab").onclick = () => setTab(true);
 el("about").onclick = () => el("method").showModal();
+el("strength").onchange = () => refresh(true);
 el("export").onclick = download;
 loadReading(params.get("chapter")?.trim());

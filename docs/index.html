@@ -48,6 +48,14 @@
             <option value="antonym">Antonyms only</option>
           </select>
         </div>
+        <div class="select-group">
+          <label for="strength">Link strength</label>
+          <select id="strength">
+            <option value="1">Any strength</option>
+            <option value="2">2 and 3</option>
+            <option value="3">3 only</option>
+          </select>
+        </div>
       </div>
       <label class="tf-option" title="Reduce the influence of common lemmas and repetition">
         <input type="checkbox" id="tfidf"> TF-IDF weighting
@@ -129,7 +137,7 @@
     <p><b>TF-IDF weighting</b> gives more influence to lemmas found in fewer chapters and reduces the effect of repetition. With it off, every eligible occurrence has equal weight. Both modes exclude prepositions, articles and conjunctions from passage vectors.</p>
     <p><b>Exclude shared verses</b> removes the selected aliyah’s verses from each chapter before scoring. A chapter disappears if nothing remains. <b>Include shared verses</b> compares the full chapter, including any overlap.</p>
     <p><b>BHSA lex</b> shows the complete ASCII code for each word part. The suffix distinguishes lexemes that share a spelling. All scores and shared-lemma matches use the complete code for Hebrew words. <b>Glosses</b> shows short meanings. <b>Berean text</b> shows the English translation aligned to BHSA verses.</p>
-    <p>Scores range from −1 to 1. They describe similar patterns of word use. The lexical filter uses all synonym and antonym pairs in the current snapshot, including proposals. It matches complete Hebrew lexeme codes. Select a verse reference to open it on SHEBANQ.</p>
+    <p>Scores range from −1 to 1. They describe similar patterns of word use. The lexical filter uses the synonym and antonym pairs in the current snapshot, including proposals, at or above the selected link strength. It matches complete Hebrew lexeme codes. Select a verse reference to open it on SHEBANQ.</p>
     <p>Six chapters have no Hebrew content vector under the language filter. These are Daniel 3–7 and Ezra 5. The Hebrew text follows BHSA 2021 ketiv and verse numbering.</p>
     <p>Data from the Eep Talstra Centre for Bible and Computer, Vrije Universiteit Amsterdam, and Tony Jurg’s BHSaddons. Distributed under CC BY-NC 4.0. See README.md for details.</p>
   </dialog>
