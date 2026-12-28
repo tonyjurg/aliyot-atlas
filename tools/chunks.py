@@ -45,11 +45,18 @@ def write_links(data, output):
         a, b = row["left"], row["right"]
         pairs[tuple(sorted((a, b))) + (row["type"],)] = [
             a, b, row["type"], row["strength"], row["cosine"], row["basis"]]
+    collapsed = 0
+    reviewed = set()
     for x, y, kind, strength, cosine, basis in data["relations"]:
         a, b = data["senses"][x], data["senses"][y]
         labels.setdefault(a[2], a[:2])
         labels.setdefault(b[2], b[:2])
-        pairs[tuple(sorted((a[2], b[2]))) + (kind,)] = [a[2], b[2], kind, strength, cosine, basis]
+        key = tuple(sorted((a[2], b[2]))) + (kind,)
+        collapsed += key in reviewed
+        reviewed.add(key)
+        pairs[key] = [a[2], b[2], kind, strength, cosine, basis, a[:2], b[:2]]
+    if collapsed:
+        print(collapsed, "sense relations share a lexeme pair and type; the last one is shown")
     relevant = set(labels)
     by_verse = []
     hebrew = set(data["hebrewIds"])

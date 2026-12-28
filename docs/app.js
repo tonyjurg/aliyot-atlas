@@ -194,7 +194,9 @@ function refresh(keepChapter = false, chapter = "") {
     if (kind !== "all" && details[0] !== kind) continue;
     if (details[1] < Number(el("strength").value)) continue;
     if (source.has(x)) targets.set(y, [...(targets.get(y) || []), [x, y, ...details]]);
-    if (source.has(y)) targets.set(x, [...(targets.get(x) || []), [y, x, ...details]]);
+    const [k, s, c, basis, from, to] = details;
+    const mirrored = from ? [k, s, c, basis, to, from] : details;
+    if (source.has(y)) targets.set(x, [...(targets.get(x) || []), [y, x, ...mirrored]]);
   }
   linked = new Map();
   for (const {index} of ranked) {
@@ -462,12 +464,12 @@ function renderLinks(index) {
     return;
   }
   matches.sort((a, b) => b[3] - a[3] || b[4] - a[4]);
-  for (const [x, y, kind, strength, cosine, basis] of matches) {
+  for (const [x, y, kind, strength, cosine, basis, from, to] of matches) {
     const row = document.createElement("article");
     row.className = "link";
     const label = document.createElement("strong");
-    const a = [...parts.links.labels[x], x];
-    const b = [...parts.links.labels[y], y];
+    const a = [...(from || parts.links.labels[x]), x];
+    const b = [...(to || parts.links.labels[y]), y];
     label.textContent = a[0] + " (" + a[2] + ") ↔ " + b[0] + " (" + b[2] + ")";
     const tag = document.createElement("span");
     tag.textContent = (kind === "synonym" ? "Synonym" : "Antonym") + " · " + strength + "/3";
