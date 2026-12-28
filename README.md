@@ -4,8 +4,6 @@
 
 Compare one of the 378 aliyot with Tanakh chapters using the BHSaddons Biblical Hebrew Word2Vec graph.
 
-[**Tony Jurg (@tonyjurg)**](https://github.com/tonyjurg) maintains Aliyot Atlas and the BHSaddons data behind its chapter comparisons.
-
 ## Open locally
 
 Open [docs/index.html](docs/index.html) in a recent browser. Keep the entire `docs/` directory together. The app loads the selected reading and comparison chapter locally. It needs no server, accounts, package installation or network connection.
