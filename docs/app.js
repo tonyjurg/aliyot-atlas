@@ -239,7 +239,13 @@ function refresh(keepChapter = false, chapter = "") {
     }
     row.querySelector(".fill").style.width = Math.abs(weight) / 10000 + "%";
     row.querySelector(".row-score").textContent = format(weight);
-    row.onclick = () => choose(position);
+    row.onclick = async () => {
+      // Wait for the text: the page is too short to scroll while it loads.
+      await choose(position);
+      if (matchMedia("(max-width: 740px)").matches) {
+        document.querySelector(".comparison").scrollIntoView({block: "start"});
+      }
+    };
     items.append(row);
   });
   list.append(items);
