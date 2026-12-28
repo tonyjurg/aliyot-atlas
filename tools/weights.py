@@ -30,8 +30,8 @@ def directions(api, lex_ids):
     return {code: vectors[lex_ids[node]] for code, node in by_code.items()}
 
 
-def weighted_edges(api, chapters, readings, verses, codes, vectors, output):
-    E = api.E
+def tfidf_edges(chapters, readings, verses, codes, vectors):
+    """Return the full and adjusted edges plus the number of scored chapters."""
 
     def frequencies(start, end):
         return Counter(codes[key] for verse in verses[start:end + 1] for key in verse[2][::3])
@@ -56,7 +56,6 @@ def weighted_edges(api, chapters, readings, verses, codes, vectors, output):
         scores = np.rint(matrix @ source * 1_000_000).astype(int).tolist()
         full[node] = {ch[0]: scores[i] for i, ch in enumerate(chapters) if documents[i]}
         adjusted[node] = full[node].copy()
-        changes = {}
         for i, (chapter, _, _, first, last) in enumerate(chapters):
             if first > end or last < start:
                 continue
@@ -67,10 +66,31 @@ def weighted_edges(api, chapters, readings, verses, codes, vectors, output):
             else:
                 value = None
                 adjusted[node].pop(chapter, None)
-            changes[i] = value
+    return full, adjusted, total
+
+
+def check_stored(api, chapters, readings, verses, codes, vectors, tolerance=1):
+    """Compare the stored edges with a fresh calculation (millionths)."""
+    full, adjusted, _ = tfidf_edges(chapters, readings, verses, codes, vectors)
+    for name, mapping in (("w2vTfidfFull", full), ("w2vTfidfRelated", adjusted)):
+        for node, fresh in mapping.items():
+            stored = dict(api.Es(name).f(node))
+            if stored.keys() != fresh.keys() or \
+                    any(abs(stored[k] - fresh[k]) > tolerance for k in fresh):
+                raise ValueError(f"{name} is stale for aliyah node {node}; rerun with --rebuild-weights")
+
+
+def weighted_edges(api, chapters, readings, verses, codes, vectors, output):
+    E = api.E
+    full, adjusted, total = tfidf_edges(chapters, readings, verses, codes, vectors)
+    for row in readings:
+        node = row[0]
         if full[node].keys() != dict(E.w2vAliyahFull.f(node)).keys() or \
                 adjusted[node].keys() != dict(E.w2vAliyahRelated.f(node)).keys():
             raise ValueError(f"Unexpected chapter coverage for {node}")
+        changes = {i: adjusted[node].get(ch[0]) for i, ch in enumerate(chapters)
+                   if full[node].get(ch[0]) != adjusted[node].get(ch[0])
+                   or (ch[3] <= row[6] and ch[4] >= row[5])}
         row.extend([[full[node].get(ch[0]) for ch in chapters], changes])
 
     edges = {"w2vTfidfFull": full, "w2vTfidfRelated": adjusted}

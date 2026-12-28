@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from tf.core.fabric import FabricCore
-from weights import directions, weighted_edges
+from weights import check_stored, directions, weighted_edges
 from chunks import split
 
 
@@ -108,6 +108,8 @@ def export(bhsa, addons, berean, lexical, rebuild_weights):
         raise ValueError("Unexpected corpus size")
     if rebuild_weights:
         weighted_edges(api, chapters, readings, verses, codes, vectors, ROOT / "tf/2021")
+    else:
+        check_stored(api, chapters, readings, verses, codes, vectors)
     data = dict(books=names, bhsaBooks=list(book_ids), chapters=chapters, readings=readings, verses=verses,
                 lexemes=lexemes, codes=codes, senses=senses, relations=relations,
                 hebrewIds=[lex_ids[n] for n, _ in F.w2vLex.items()],
